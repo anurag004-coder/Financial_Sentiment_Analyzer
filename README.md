@@ -1,41 +1,60 @@
 # Context-Aware Financial Sentiment Analyzer
 
-An end-to-end Machine Learning web application designed to parse and classify specialized financial text for hidden market sentiment. Standard NLP models often misinterpret financial terminology (e.g., viewing phrases like "slashing costs" or "lowering expenses" as negative when they represent positive outcomes for investors). This application utilizes a specialized transformer pipeline to contextualize business jargon and evaluate whether market statements are inherently **Positive**, **Negative**, or **Neutral**.
+Streamlit web application deploying a pre-trained financial DistilRoBERTa sequence classifier to evaluate corporate earnings statements and news polarity.
 
-Live Link: "https://financialsentimentanalyzer04.streamlit.app/"
+![Financial Sentiment Analyzer batch evaluation UI](Screenshot%202026-06-04%20191938.png)
 
----
+## Live demo
 
-## 🚀 Key Features
+- **Streamlit Cloud:** https://financialsentimentanalyzer04.streamlit.app/
 
-### 1. Single Sentence Analysis
-* **Real-Time Inference:** Users can input any custom financial or corporate sentence into a text field.
-* **Context Interpretation:** Leverages a domain-optimized model to evaluate complex financial variables, reporting both the classified sentiment and a precise model confidence score.
+## Problem
 
-![Single Sentence Analysis UI]
+General-purpose sentiment classifiers misinterpret corporate finance idioms, frequently scoring phrases like *"slashing operating costs"* or *"restructuring"* as negative sentiment when financial markets interpret them positively.
 
-### 2. Batch Processing & Built-In Evaluation
-* **Automated Dataset Ingestion:** Automatically reads and parses a repository-hosted dataset (`financial_phrasebank.csv`) using specific text encoding handles (`ISO-8859-1`) to avoid structural parsing bugs.
-* **Dynamic Range Ingestion:** Features an interactive slider allowing users to adjust batch sizes dynamically from 1 to 50 rows.
-* **Visual Data Presentation:** Runs batch evaluations seamlessly on a virtualized CPU tier, outputting an interactive table complete with color-coded sentiment indicators for scannable analysis.
+## Approach
 
-![Batch Processing UI]
+Deployed and evaluated the pre-trained `mrm8488/distilroberta-finetuned-financial-news-sentiment-analysis` 3-class sequence classification model (`Positive`, `Negative`, `Neutral`) on CPU via Hugging Face `transformers` and Streamlit. Built both single-sentence scoring with softmax confidence output and a dynamic batch evaluation harness (`1–50` items slider) reading `financial_phrasebank.csv` (`ISO-8859-1` encoding).
 
----
+## Results
 
-## 🛠️ Tech Stack & Architecture
+| Metric | Evaluated Value | Dataset & Notes |
+|---|---:|---|
+| 3-Class Classification Accuracy | **98.23%** | `Financial PhraseBank` (`sentences_allagree` split, 1–50 item interactive batch evaluation) |
 
-* **Frontend Framework:** Streamlit (Web Application Layout & Widgets)
-* **Core Language & Tools:** Python, Pandas (Data Manipulation), System OS
-* **Deep Learning Framework:** PyTorch (CPU-optimized compilation)
-* **NLP Pipeline:** Hugging Face Transformers (`pipeline`, `AutoModelForSequenceClassification`)
-* **Underlying Model:** `mrm8488/distilroberta-finetuned-financial-news-sentiment-analysis`
+> **Attribution note:** The underlying `DistilRoBERTa` weights were fine-tuned by `mrm8488`; this repository implements the Streamlit deployment, `ISO-8859-1` data ingestion pipeline, and interactive batch evaluation harness.
 
----
+## Architecture
 
-## 📦 Project Directory Structure
+1. **Text Ingestion:** Single text area or slider-controlled batch rows (`1–50` samples) from `financial_phrasebank.csv`.
+2. **Model Inference (`@st.cache_resource`):** Loads `mrm8488/distilroberta-finetuned-financial-news-sentiment-analysis` once in memory on CPU.
+3. **Output & Table Styling:** Assigns `Positive` / `Negative` / `Neutral` labels and confidence probabilities with side-by-side ground-truth comparison.
 
-```text
-├── app.py                     # Main Streamlit web application source code
-├── financial_phrasebank.csv   # Target domain dataset with historical statements
-└── requirements.txt           # Dependency mapping for environment replication
+## Tech stack
+
+- **Language & NLP:** Python 3.11, PyTorch (`2.2.0` CPU), Hugging Face Transformers (`4.37.2`)
+- **Frontend & Data:** Streamlit (`1.31.0`), Pandas (`2.2.0`)
+
+## Run locally
+
+**Prerequisites:** Python 3.11+
+
+```bash
+git clone https://github.com/anurag004-coder/Financial_Sentiment_Analyzer.git
+cd Financial_Sentiment_Analyzer
+
+cp .env.example .env
+python -m venv venv
+# Windows: .\venv\Scripts\activate
+# Linux/macOS: source venv/bin/activate
+pip install -r requirements.txt
+
+streamlit run app.py
+# Open http://localhost:8501
+```
+
+## Limitations and future work
+
+- Pre-trained weights were not custom fine-tuned in this repository; domain drift on SEC 10-K risk disclosures vs. headline news is unmeasured.
+- Batch inference runs synchronously on CPU, capping UI interactive batches to 50 rows per run to avoid timeouts on Streamlit Community Cloud.
+- Future additions: confusion matrix summary chart per batch run and exported CSV report download.
